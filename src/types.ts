@@ -13,29 +13,64 @@ export const TOOLS = {
 export type ToolName = typeof TOOLS[keyof typeof TOOLS];
 
 // Codex model constants
-export const DEFAULT_CODEX_MODEL = 'gpt-5.3-codex' as const;
 export const CODEX_DEFAULT_MODEL_ENV_VAR = 'CODEX_DEFAULT_MODEL' as const;
 
-// Available model options (for documentation/reference)
+// Default model used when the caller does not specify one and no
+// CODEX_DEFAULT_MODEL env var is set. gpt-5.6-sol is OpenAI's current flagship
+// and, unlike the old `-codex` default, is compatible with ChatGPT-account
+// authentication (see tuannvm/codex-mcp-server#192).
+export const DEFAULT_CODEX_MODEL = 'gpt-5.6-sol' as const;
+
+// Sentinel value (usable as the `model` argument or CODEX_DEFAULT_MODEL) that
+// tells the server to omit the model flag entirely and defer to the user's
+// ~/.codex/config.toml default. Useful for ChatGPT accounts without access to
+// the default model above.
+export const CONFIG_MODEL_SENTINEL = 'config' as const;
+
+// Available model options (advisory only). The `model` argument accepts ANY
+// string, so newer models work without a code change; this list is surfaced in
+// the tool description to help clients pick a value.
 export const AVAILABLE_CODEX_MODELS = [
+  'gpt-5.6',
+  'gpt-5.6-sol',
+  'gpt-5.6-terra',
+  'gpt-5.6-luna',
+  'gpt-5.5',
   'gpt-5.3-codex',
   'gpt-5.2-codex',
   'gpt-5.1-codex',
   'gpt-5.1-codex-max',
   'gpt-5-codex',
   'gpt-4o',
-  'gpt-4',
   'o3',
   'o4-mini',
 ] as const;
 
+/**
+ * Resolve the model to pass to the Codex CLI.
+ * Priority: explicit argument > CODEX_DEFAULT_MODEL env var > DEFAULT_CODEX_MODEL.
+ *
+ * Returns undefined only when the caller opts out via the `config` sentinel; in
+ * that case callers MUST omit the model flag entirely so the Codex CLI falls
+ * back to the user's `~/.codex/config.toml` default. This escape hatch matters
+ * for ChatGPT accounts that reject certain models with HTTP 400
+ * (see tuannvm/codex-mcp-server#192).
+ */
+export const resolveModel = (model?: string): string | undefined => {
+  const requested = (model ?? process.env[CODEX_DEFAULT_MODEL_ENV_VAR])?.trim();
+  // Explicit opt-out: defer to the user's ~/.codex/config.toml default.
+  if (requested === CONFIG_MODEL_SENTINEL) return undefined;
+  return requested ? requested : DEFAULT_CODEX_MODEL;
+};
+
 // Helper function to generate model description
 export const getModelDescription = (toolType: 'codex' | 'review') => {
   const modelList = AVAILABLE_CODEX_MODELS.join(', ');
-  if (toolType === 'codex') {
-    return `Specify which model to use (defaults to ${DEFAULT_CODEX_MODEL}). Options: ${modelList}`;
-  }
-  return `Specify which model to use for the review (defaults to ${DEFAULT_CODEX_MODEL})`;
+  const subject =
+    toolType === 'codex'
+      ? 'Specify which model to use'
+      : 'Specify which model to use for the review';
+  return `${subject}. Any Codex-supported model string is accepted (defaults to ${DEFAULT_CODEX_MODEL}). Pass "${CONFIG_MODEL_SENTINEL}" to defer to your ~/.codex/config.toml default (e.g. for ChatGPT accounts without access to the default model). Common options: ${modelList}`;
 };
 
 // Tool annotations for MCP 2025-11-25 spec

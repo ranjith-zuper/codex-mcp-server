@@ -1,7 +1,6 @@
 import {
   TOOLS,
-  DEFAULT_CODEX_MODEL,
-  CODEX_DEFAULT_MODEL_ENV_VAR,
+  resolveModel,
   type ToolResult,
   type ToolHandlerContext,
   type CodexToolArgs,
@@ -91,11 +90,10 @@ export class CodexToolHandler {
         }
       }
 
-      // Build command arguments with v0.75.0+ features
-      const selectedModel =
-        model ||
-        process.env[CODEX_DEFAULT_MODEL_ENV_VAR] ||
-        DEFAULT_CODEX_MODEL;
+      // Resolve the model (arg > CODEX_DEFAULT_MODEL env > DEFAULT_CODEX_MODEL).
+      // Undefined only when the "config" sentinel opts out, in which case we
+      // omit the model flag so Codex uses ~/.codex/config.toml (see #192).
+      const selectedModel = resolveModel(model);
 
       const effectiveCallbackUri =
         callbackUri || process.env.CODEX_MCP_CALLBACK_URI;
@@ -107,8 +105,11 @@ export class CodexToolHandler {
         // All exec options (--skip-git-repo-check, -c) must come BEFORE 'resume' subcommand
         cmdArgs = ['exec', '--skip-git-repo-check'];
 
-        // Model must be set via -c config in resume mode (before subcommand)
-        cmdArgs.push('-c', `model="${selectedModel}"`);
+        // Model must be set via -c config in resume mode (before subcommand).
+        // Omitted when unset so Codex uses the config.toml default.
+        if (selectedModel) {
+          cmdArgs.push('-c', `model="${selectedModel}"`);
+        }
 
         // Reasoning effort via config (before subcommand)
         if (reasoningEffort) {
@@ -121,8 +122,11 @@ export class CodexToolHandler {
         // Exec mode: supports full set of flags
         cmdArgs = ['exec'];
 
-        // Add model parameter
-        cmdArgs.push('--model', selectedModel);
+        // Add model parameter only when set; otherwise Codex uses the
+        // config.toml default (required for ChatGPT-account auth).
+        if (selectedModel) {
+          cmdArgs.push('--model', selectedModel);
+        }
 
         // Add reasoning effort via config parameter (quoted for consistency)
         if (reasoningEffort) {
@@ -413,12 +417,12 @@ export class ReviewToolHandler {
         cmdArgs.push('-C', resolvedWorkDir);
       }
 
-      // Add model parameter via config
-      const selectedModel =
-        model ||
-        process.env[CODEX_DEFAULT_MODEL_ENV_VAR] ||
-        DEFAULT_CODEX_MODEL;
-      cmdArgs.push('-c', `model="${selectedModel}"`);
+      // Add model parameter via config only when set; otherwise Codex uses the
+      // config.toml default (required for ChatGPT-account auth, see #192).
+      const selectedModel = resolveModel(model);
+      if (selectedModel) {
+        cmdArgs.push('-c', `model="${selectedModel}"`);
+      }
 
       cmdArgs.push('review');
 
@@ -468,7 +472,7 @@ export class ReviewToolHandler {
       // - content[0]._meta: For Claude Code compatibility (avoids structuredContent bug)
       // - structuredContent: For other MCP clients that properly support it
       const metadata: Record<string, unknown> = {
-        model: selectedModel,
+        ...(selectedModel && { model: selectedModel }),
         ...(base && { base }),
         ...(commit && { commit }),
       };
