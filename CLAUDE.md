@@ -120,7 +120,7 @@ Note: Config flags (`-c`) must come BEFORE the subcommand (`exec` or `resume`).
 
 ### Environment Variables
 
-- `CODEX_DEFAULT_MODEL`: Default model for codex/review tools (default: `gpt-5.3-codex`)
+- `CODEX_DEFAULT_MODEL`: Default model for codex/review tools (default: `gpt-5.6-sol`). Set to `config` (the `CONFIG_MODEL_SENTINEL`) to omit the model flag and defer to `~/.codex/config.toml` — needed for ChatGPT-account auth without access to the default. The `model` tool arg accepts any string and follows the same precedence: arg > env > default.
 - `CODEX_MCP_CALLBACK_URI`: Static MCP callback URI passed to Codex (override via tool arg)
 - `STRUCTURED_CONTENT_ENABLED`: Enable `structuredContent` in responses (default: false)
 

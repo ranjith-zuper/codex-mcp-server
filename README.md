@@ -87,6 +87,24 @@ Use codex with callbackUri "http://localhost:1234/callback" for static callbacks
 Use codex to return structuredContent with threadId metadata when available
 ```
 
+## Model Selection
+
+The `model` argument accepts **any** Codex-supported model string (e.g. `gpt-5.6`,
+`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, or `-codex` variants),
+so new models work without waiting for a server update.
+
+- **Default:** `gpt-5.6-sol` (works with both API-key and ChatGPT-account auth).
+- **Change the default:** set the `CODEX_DEFAULT_MODEL` environment variable.
+- **Defer to your Codex config:** pass `model: "config"` (or set
+  `CODEX_DEFAULT_MODEL=config`) to omit the model flag entirely so Codex uses the
+  `model` from your `~/.codex/config.toml`. Use this if your ChatGPT account does
+  not have access to the default model.
+
+**ChatGPT-account auth:** `-codex` models require API-key auth and return HTTP 400
+on ChatGPT accounts. The default (`gpt-5.6-sol`) is ChatGPT-account compatible; if
+your account's available models differ, use `model: "config"` or set
+`CODEX_DEFAULT_MODEL` to a model your account supports.
+
 **Web search:**
 ```
 Use websearch with query "TypeScript 5.8 new features"
@@ -97,7 +115,7 @@ Use websearch with query "React Server Components" and searchDepth "full"
 ## Requirements
 
 - **Codex CLI v0.75.0+** — Install with `npm i -g @openai/codex` or `brew install codex`
-- **OpenAI API key** — Run `codex login --api-key "your-key"` to authenticate
+- **Authentication** — Either an OpenAI API key (`codex login --api-key "your-key"`) or a ChatGPT account (`codex login`). See [Model Selection](#model-selection) for auth-specific model notes.
 
 ## Codex 0.87 Compatibility
 - **Thread ID + structured output**: When Codex CLI emits `threadId`, this server returns it in content metadata and `structuredContent`, and advertises an `outputSchema` for structured responses.
@@ -109,7 +127,9 @@ Use websearch with query "React Server Components" and searchDepth "full"
 - **[Codex CLI Integration](docs/codex-cli-integration.md)** — Version compatibility and CLI details
 
 ## Environment Variables
+- `CODEX_DEFAULT_MODEL`: Default model for the `codex`/`review` tools (default: `gpt-5.6-sol`). Set to `config` to defer to your `~/.codex/config.toml`.
 - `CODEX_MCP_CALLBACK_URI`: Static MCP callback URI passed to Codex when set (overridden by `callbackUri` tool arg)
+- `STRUCTURED_CONTENT_ENABLED`: Enable `structuredContent` in responses (default: false)
 
 ## Development
 
